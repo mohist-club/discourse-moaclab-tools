@@ -157,6 +157,39 @@ describe "Moaclab Typing stats" do
       expect(DiscourseMoaclabTools::TypingBest.where(user_id: user.id)).to be_empty
     end
 
+    it "computes raw speed from all keystrokes" do
+      json = submit(user, correct: 300, keystrokes: 320)
+      expect(json["run"]["raw"]).to eq(128.0)
+      expect(json["run"]["consistency"]).to be_nil
+    end
+
+    it "computes consistency from per-second key counts" do
+      json = submit(user, correct: 300, samples: [10] * 30)
+      expect(response.status).to eq(200)
+      expect(json["run"]["consistency"]).to eq(100.0)
+
+      json = submit(user, correct: 300, samples: [5, 15] * 15)
+      expect(json["run"]["consistency"]).to eq(50.1)
+      expect(DiscourseMoaclabTools::TypingRun.order(:id).last.consistency.to_f).to eq(50.1)
+    end
+
+    it "rejects per-second key counts that do not match the run" do
+      submit(user, correct: 300, samples: [10] * 29)
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["error"]).to eq("samples")
+
+      submit(user, correct: 300, samples: [11] * 30)
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["error"]).to eq("samples")
+
+      submit(user, correct: 300, samples: [0] * 24 + [50] * 6)
+      expect(response.status).to eq(200)
+
+      submit(user, correct: 300, samples: [0] * 24 + [51] + [50] * 4 + [49])
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["error"]).to eq("samples")
+    end
+
     it "rate limits non-staff users" do
       RateLimiter.enable
       SiteSetting.moaclab_typing_runs_per_day = 1
@@ -184,6 +217,18 @@ describe "Moaclab Typing stats" do
       expect(rows.map { |row| row["username"] }).to eq([other.username, user.username, third.username])
       expect(rows.map { |row| row["rank"] }).to eq([1, 2, 3])
       expect(rows.first).not_to have_key("email")
+      expect(rows.first["raw"]).to eq(140.0)
+      expect(rows.first["consistency"]).to be_nil
+    end
+
+    it "shows the consistency of each best run" do
+      submit(third, correct: 400, keystrokes: 400, samples: ([13] * 20) + ([14] * 10))
+      Discourse.cache.clear
+      get "/moaclab-typing/leaderboard.json", params: { duration: 30 }
+      first = response.parsed_body["rows"].first
+      expect(first["username"]).to eq(third.username)
+      expect(first["raw"]).to eq(160.0)
+      expect(first["consistency"]).to be > 90
     end
 
     it "is readable without login and reports the viewer's position when logged in" do
@@ -248,10 +293,12 @@ describe "Moaclab Typing stats" do
       expect(json["totals"]["runs"]).to eq(2)
       expect(json["totals"]["seconds"]).to eq(45)
       expect(json["bests"]["30"]["wpm"]).to eq(120.0)
+      expect(json["bests"]["30"]["raw"]).to eq(120.0)
       expect(json["bests"]["15"]["wpm"]).to eq(160.0)
       expect(json["bests"]["60"]).to be_nil
       expect(json["trend"]["runs"].length).to eq(1)
       expect(json["recent"]["runs"].length).to eq(2)
+      expect(json["recent"]["runs"].first).to include("raw", "consistency")
       expect(json["ranks"]["30"]["rank"]).to eq(2)
       expect(json["hidden_from_leaderboard"]).to eq(false)
     end

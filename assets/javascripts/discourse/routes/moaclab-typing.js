@@ -6,6 +6,8 @@ import { applyToolMeta } from "../lib/moaclab-tool-meta";
 export default class MoaclabTypingRoute extends DiscourseRoute {
   @service siteSettings;
 
+  toolPath = "/typing";
+
   metaValue(setting, localeKey) {
     return this.siteSettings[setting]?.trim() || i18n(localeKey);
   }
@@ -19,7 +21,7 @@ export default class MoaclabTypingRoute extends DiscourseRoute {
     this.restoreMeta = applyToolMeta({
       description: this.metaValue("moaclab_typing_meta_description", "discourse_moaclab_tools.typing_description"),
       keywords: this.metaValue("moaclab_typing_meta_keywords", "discourse_moaclab_tools.typing_keywords"),
-      path: "/typing",
+      path: this.toolPath,
     });
   }
 

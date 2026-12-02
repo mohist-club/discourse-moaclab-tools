@@ -182,7 +182,10 @@ describe "Moaclab Typing stats" do
       expect(response.status).to eq(422)
       expect(response.parsed_body["error"]).to eq("samples")
 
-      submit(user, correct: 300, samples: [0] * 29 + [300])
+      submit(user, correct: 300, samples: [0] * 24 + [50] * 6)
+      expect(response.status).to eq(200)
+
+      submit(user, correct: 300, samples: [0] * 24 + [51] + [50] * 4 + [49])
       expect(response.status).to eq(422)
       expect(response.parsed_body["error"]).to eq("samples")
     end

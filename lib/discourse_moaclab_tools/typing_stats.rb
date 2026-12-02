@@ -29,6 +29,8 @@ module DiscourseMoaclabTools
     START_TOLERANCE = 2.seconds
     # Nobody sustains more than this many key presses per second.
     MAX_KEYS_PER_SECOND = 25
+    # A single second can spike above the average limit (key auto-repeat).
+    MAX_KEYS_IN_ONE_SECOND = 50
     CACHE_TTL = 5.minutes
     CACHE_VERSION = 2
 
@@ -142,7 +144,7 @@ module DiscourseMoaclabTools
       raise InvalidRun, "samples" if !raw.is_a?(Array) || raw.length != duration
 
       samples = raw.map { |value| Integer(value.to_s, exception: false) }
-      raise InvalidRun, "samples" if samples.any? { |value| value.nil? || value.negative? || value > MAX_KEYS_PER_SECOND }
+      raise InvalidRun, "samples" if samples.any? { |value| value.nil? || value.negative? || value > MAX_KEYS_IN_ONE_SECOND }
       raise InvalidRun, "samples" if samples.sum != keystrokes
 
       samples

@@ -12,9 +12,9 @@ module DiscourseMoaclabTools
     belongs_to :run, class_name: "DiscourseMoaclabTools::TypingRun"
   end
 
-  # Scores, validates and ranks Typing runs. WPM and accuracy are always
-  # recomputed here from the raw counters; values sent by the browser are
-  # never trusted.
+  # Scores, validates and ranks Typing runs. WPM, raw speed, accuracy and
+  # consistency are always computed here from the counters; scores sent by the
+  # browser are never trusted.
   module TypingStats
     DURATIONS = [15, 30, 60, 90].freeze
     WORDLISTS = %w[random basic life craft].freeze
@@ -30,6 +30,7 @@ module DiscourseMoaclabTools
     # Nobody sustains more than this many key presses per second.
     MAX_KEYS_PER_SECOND = 25
     CACHE_TTL = 5.minutes
+    CACHE_VERSION = 2
 
     class InvalidRun < StandardError
     end
@@ -85,6 +86,8 @@ module DiscourseMoaclabTools
       raise InvalidRun, "counts" if correct > keystrokes || streak > correct
       raise InvalidRun, "counts" if keystrokes > duration * MAX_KEYS_PER_SECOND
 
+      samples = parse_samples(params[:samples], duration, keystrokes)
+
       started_at = consume_token(user, params[:token])
       raise InvalidRun, "too_fast" if Time.zone.now - started_at < duration.seconds - START_TOLERANCE
 
@@ -111,6 +114,7 @@ module DiscourseMoaclabTools
           best_streak: streak,
           wpm: wpm,
           accuracy: accuracy,
+          consistency: samples && consistency(samples),
           ranked: ranked,
           flagged: flagged,
           created_at: Time.zone.now,
@@ -129,6 +133,34 @@ module DiscourseMoaclabTools
         rank_delta: previous_rank && rank ? previous_rank[:rank] - rank[:rank] : nil,
         gap_to_next: rank&.dig(:gap_to_next),
       }
+    end
+
+    # Per-second key counts, one per second of the run. Optional so that a
+    # cached older component can still submit; when sent it must add up.
+    def self.parse_samples(raw, duration, keystrokes)
+      return nil if raw.blank?
+      raise InvalidRun, "samples" if !raw.is_a?(Array) || raw.length != duration
+
+      samples = raw.map { |value| Integer(value.to_s, exception: false) }
+      raise InvalidRun, "samples" if samples.any? { |value| value.nil? || value.negative? || value > MAX_KEYS_PER_SECOND }
+      raise InvalidRun, "samples" if samples.sum != keystrokes
+
+      samples
+    end
+
+    # Monkeytype-style consistency: the coefficient of variation of per-second
+    # speed mapped onto 0..100, where a perfectly even pace scores 100.
+    def self.consistency(samples)
+      mean = samples.sum.to_f / samples.length
+      return 0.0 if mean.zero?
+
+      variance = samples.sum { |value| (value - mean)**2 } / samples.length
+      cov = Math.sqrt(variance) / mean
+      (100 * (1 - Math.tanh(cov + (cov**3) / 3 + (cov**5) / 5))).round(2)
+    end
+
+    def self.raw_wpm(keystrokes, duration)
+      (keystrokes / 5.0 / (duration / 60.0)).round(2)
     end
 
     def self.update_best!(user, run, retried: false)
@@ -225,11 +257,11 @@ module DiscourseMoaclabTools
       cached =
         Discourse
           .cache
-          .fetch("moaclab_typing_leaderboard:#{duration}:#{page}", expires_in: CACHE_TTL) do
+          .fetch("moaclab_typing_leaderboard:v#{CACHE_VERSION}:#{duration}:#{page}", expires_in: CACHE_TTL) do
             scope = visible_bests(duration)
             rows =
               ordered(scope)
-                .includes(:user)
+                .includes(:user, :run)
                 .offset((page - 1) * PAGE_SIZE)
                 .limit(PAGE_SIZE)
                 .each_with_index
@@ -241,6 +273,8 @@ module DiscourseMoaclabTools
                     title: best.user.title.presence,
                     wpm: best.wpm.to_f,
                     accuracy: best.accuracy.to_f,
+                    raw: best.run && raw_wpm(best.run.keystrokes, best.run.duration),
+                    consistency: best.run&.consistency&.to_f,
                     achieved_at: best.achieved_at.iso8601,
                   }
                 end
@@ -260,6 +294,8 @@ module DiscourseMoaclabTools
         hard: run.hard,
         wpm: run.wpm.to_f,
         accuracy: run.accuracy.to_f,
+        raw: raw_wpm(run.keystrokes, run.duration),
+        consistency: run.consistency&.to_f,
         errors: run.errors_count,
         best_streak: run.best_streak,
         ranked: run.ranked,
@@ -290,7 +326,16 @@ module DiscourseMoaclabTools
       bests =
         DURATIONS.to_h do |duration|
           run = runs.where(duration: duration).order(wpm: :desc, created_at: :asc).first
-          [duration, run && { wpm: run.wpm.to_f, accuracy: run.accuracy.to_f, created_at: run.created_at.iso8601 }]
+          [
+            duration,
+            run && {
+              wpm: run.wpm.to_f,
+              accuracy: run.accuracy.to_f,
+              raw: raw_wpm(run.keystrokes, run.duration),
+              consistency: run.consistency&.to_f,
+              created_at: run.created_at.iso8601,
+            },
+          ]
         end
 
       {

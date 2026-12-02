@@ -7,11 +7,12 @@ It registers first-class Discourse pages:
 - `/typing` -> Ember route `moaclab-typing`
 - `/viewer` -> Ember route `moaclab-viewer`
 
-## Typing Stats / 打字统计与排行 (1.8.0)
+## Typing Stats / 打字统计与排行 (1.8.0, 1.9.0)
 
 站点设置 `moaclab_typing_stats_enabled` 打开后，登录用户每跑完一轮，Typing 组件把计数提交到插件，插件保存成绩、维护每个时长的个人最佳，并提供个人统计和排行接口。默认关闭；关闭时接口返回 404，已保存的成绩保留。
 
 - 计分：WPM 与准确率由服务端按正确字符数、按键数和时长重算，不使用浏览器报上来的值。只存计数，不存输入的文字。
+- 原始与稳定性（1.9.0）：原始速度 = 全部按键 / 5 / 分钟，由已存的按键数算出，旧成绩同样有值。稳定性由组件随成绩提交的每秒按键数算出（每秒速度的变异系数映射到 0–100，越平稳越高），存入新字段 `consistency`；1.9.0 之前的成绩为空。每秒按键数必须一秒一个、每秒不超过 25 次、总和等于按键数，否则拒收。排名仍只按 WPM。
 - 防刷：开始时领取一次性凭证（10 分钟有效），提交时间不得早于所选时长减 2 秒；按键速率、计数自洽性和每日轮数都有上限。超过 `moaclab_typing_max_wpm` 的成绩保存并标记，不进排行，管理员可删除单条成绩。
 - 排行：每个时长（15 / 30 / 60 / 90 秒）一个总榜，只计全部词库、中文、非困难模式、准确率 ≥ `moaclab_typing_min_accuracy` 的成绩；每人取最好的一轮，同分先达到者在前；每页 50 名，缓存 5 分钟。登录用户默认参与，可通过偏好接口退出。
 - 页面：`/typing/stats`、`/typing/leaderboard` 由本插件注册路由，界面由 Typing 主题组件绘制。
@@ -25,7 +26,7 @@ It registers first-class Discourse pages:
 | `PUT /moaclab-typing/preferences` | 登录 |
 | `DELETE /moaclab-typing/admin/runs/:id` | 管理员 |
 
-This release adds two tables (`moaclab_typing_runs`, `moaclab_typing_bests`) and requires a rebuild. The migration only creates tables; rolling back to 1.7.0 leaves them unused.
+1.8.0 adds two tables (`moaclab_typing_runs`, `moaclab_typing_bests`); 1.9.0 adds the nullable column `moaclab_typing_runs.consistency`. Both require a rebuild. The migrations only add tables and a column, so rolling back to 1.8.0 or 1.7.0 leaves them unused.
 
 ## Drawing Library / 图纸列表 (1.6.0)
 

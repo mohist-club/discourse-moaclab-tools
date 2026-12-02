@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 - 2026-12-02
+
+- Typing runs report raw speed and consistency next to WPM and accuracy. Raw speed (all keystrokes / 5 / minutes) is computed from the stored keystrokes, so older runs have it too.
+- `POST /moaclab-typing/runs` accepts `samples`, the number of keys pressed in each second of the run. It is optional; when sent it must hold one value per second, each between 0 and 25, adding up to `keystrokes`, or the run is rejected with `samples`. Consistency (coefficient of variation of per-second speed mapped onto 0–100, Monkeytype style) is stored in the new nullable column `moaclab_typing_runs.consistency`; runs saved before 1.9.0 keep it empty.
+- Leaderboard rows, personal bests and recent runs include `raw` and `consistency`. Ranking is still by WPM only. The leaderboard cache key changes so no row without the new fields is served after the upgrade.
+- The migration only adds a nullable column; rolling back to 1.8.0 is safe.
+
 ## 1.8.0 - 2026-12-02
 
 - Add Typing stats and leaderboards behind the new site setting `moaclab_typing_stats_enabled` (default off). Two new tables, `moaclab_typing_runs` and `moaclab_typing_bests`; the migration only creates tables, so rolling back to 1.7.0 is safe.

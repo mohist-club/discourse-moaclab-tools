@@ -159,7 +159,6 @@ describe "Moaclab Typing stats" do
 
     it "rate limits non-staff users" do
       RateLimiter.enable
-      RateLimiter.clear_all!
       SiteSetting.moaclab_typing_runs_per_day = 1
       submit(user)
       expect(response.status).to eq(200)

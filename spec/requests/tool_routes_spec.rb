@@ -11,6 +11,14 @@ describe "Moaclab tool routes" do
     expect(response.media_type).to eq("text/html")
   end
 
+  it "serves the Discourse application shell for the Typing stats and leaderboard pages" do
+    %w[/typing/stats /typing/leaderboard].each do |path|
+      get path
+      expect(response.status).to eq(200)
+      expect(response.media_type).to eq("text/html")
+    end
+  end
+
   it "serves the Discourse application shell for Viewer" do
     get "/viewer"
     expect(response.status).to eq(200)

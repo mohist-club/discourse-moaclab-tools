@@ -9,6 +9,10 @@ en:
     moaclab_viewer_meta_keywords: "3D Viewer page meta keywords, separated by commas. Leave blank to use the localized default."
     moaclab_cad_source_download_groups: "Groups allowed to download private CAD source files (STEP, IGES, DXF, DWG). Everyone else only sees the public preview mesh. Default: admins."
     moaclab_cad_source_max_size_mb: "Maximum size of a private CAD source file, in MB. The nginx upload limit (client_max_body_size) must be at least this large."
+    moaclab_typing_stats_enabled: "Enable Typing stats and leaderboards: store each finished run of logged-in users and serve personal stats and leaderboard endpoints. When off, the endpoints return 404 and stored runs are kept."
+    moaclab_typing_min_accuracy: "Minimum accuracy (%) for a run to count on the leaderboard. Lower runs only appear in personal stats."
+    moaclab_typing_max_wpm: "WPM ceiling for the leaderboard. Faster runs are stored and flagged for admin review, but not ranked."
+    moaclab_typing_runs_per_day: "Maximum runs a user can submit per day. Staff are not limited."
   discourse_moaclab_tools:
     typing_title: "Typing Lab"
     typing_description: "Practice Chinese pinyin and English typing with live speed, accuracy, sound and mechanical-keyboard feedback."

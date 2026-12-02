@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # name: discourse-moaclab-tools
-# about: Registers first-class /typing and /viewer routes plus CAD model storage for Moaclab tool theme components.
+# about: Registers first-class /typing and /viewer routes, CAD model storage and Typing stats for Moaclab tool theme components.
 # meta_topic_id: 0
-# version: 1.7.0
+# version: 1.8.0
 # authors: Moaclab, Codex
 # url: https://moaclab.com
 # required_version: 3.3.0
@@ -18,7 +18,12 @@ enabled_site_setting :moaclab_tools_enabled
 register_asset "stylesheets/cad-library.scss"
 
 module ::DiscourseMoaclabTools
-  ROUTES = { "/typing" => :typing, "/viewer" => :viewer }.freeze
+  ROUTES = {
+    "/typing" => :typing,
+    "/typing/stats" => :typing,
+    "/typing/leaderboard" => :typing,
+    "/viewer" => :viewer,
+  }.freeze
   MODEL_EXTENSIONS = %w[step stp igs iges dxf dwg glb gltf stl obj].freeze
   MODEL_ID_PATTERN = /\A[a-f0-9]{16}\z/
   MAX_MODEL_BYTES = 25.megabytes
@@ -86,6 +91,10 @@ end
 
 after_initialize do
   require_relative "lib/discourse_moaclab_tools/drawing_library"
+  require_relative "lib/discourse_moaclab_tools/typing_stats"
+  require_relative "lib/discourse_moaclab_tools/typing_controller"
+
+  register_user_custom_field_type(DiscourseMoaclabTools::TypingStats::HIDE_FIELD, :boolean)
 
   module ::DiscourseMoaclabTools
     class DrawingsController < ::ApplicationController
@@ -240,8 +249,24 @@ after_initialize do
     DiscourseMoaclabTools.can_download_sources?(object)
   end
 
+  add_to_serializer(
+    :current_user,
+    :moaclab_typing_hidden_from_leaderboard,
+    include_condition: -> { SiteSetting.moaclab_typing_stats_enabled },
+  ) { DiscourseMoaclabTools::TypingStats.hidden?(object) }
+
   Discourse::Application.routes.append do
     get "/typing" => "list#latest", defaults: { format: :html }
+    get "/typing/stats" => "list#latest", defaults: { format: :html }
+    get "/typing/leaderboard" => "list#latest", defaults: { format: :html }
+    post "/moaclab-typing/runs/start" => "discourse_moaclab_tools/typing#start", defaults: { format: :json }
+    post "/moaclab-typing/runs" => "discourse_moaclab_tools/typing#create", defaults: { format: :json }
+    get "/moaclab-typing/leaderboard" => "discourse_moaclab_tools/typing#leaderboard", defaults: { format: :json }
+    get "/moaclab-typing/stats" => "discourse_moaclab_tools/typing#stats", defaults: { format: :json }
+    put "/moaclab-typing/preferences" => "discourse_moaclab_tools/typing#preferences", defaults: { format: :json }
+    delete "/moaclab-typing/admin/runs/:id" => "discourse_moaclab_tools/typing#destroy_run",
+           defaults: { format: :json },
+           constraints: { id: /\d+/ }
     get "/viewer" => "list#latest", defaults: { format: :html }
     get "/moaclab-cad/drawings" => "discourse_moaclab_tools/drawings#index", defaults: { format: :json }
     post "/moaclab-cad/models" => "discourse_moaclab_tools/models#create", defaults: { format: :json }

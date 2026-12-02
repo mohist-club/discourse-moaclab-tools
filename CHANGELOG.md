@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0 - 2026-12-02
+
+- Add Typing stats and leaderboards behind the new site setting `moaclab_typing_stats_enabled` (default off). Two new tables, `moaclab_typing_runs` and `moaclab_typing_bests`; the migration only creates tables, so rolling back to 1.7.0 is safe.
+- `POST /moaclab-typing/runs/start` issues a one-time start token (Redis, 10 minutes). `POST /moaclab-typing/runs` stores a finished run: the token is required, the run must last at least its duration minus 2 seconds, and WPM / accuracy are recomputed from the raw counters.
+- Only full Chinese word list runs without hard mode, with accuracy at or above `moaclab_typing_min_accuracy` (90) and WPM at or below `moaclab_typing_max_wpm` (250), count on the leaderboard. Faster runs are kept and flagged. Users submit at most `moaclab_typing_runs_per_day` (300) runs a day; staff are not limited.
+- `GET /moaclab-typing/leaderboard?duration=&page=`: one all-time board per duration (15 / 30 / 60 / 90 s), best run per user, ties broken by who got there first, 50 per page, cached for 5 minutes, plus the viewer's live position. Opted-out, suspended, silenced, staged and inactive users are left out; only username, avatar and title are shown.
+- `GET /moaclab-typing/stats` (own data only), `PUT /moaclab-typing/preferences` (leave or rejoin the leaderboard; users take part by default) and `DELETE /moaclab-typing/admin/runs/:id` (admins).
+- Refresh-safe `/typing/stats` and `/typing/leaderboard` routes; the pages are drawn by the Typing theme component.
+- Runs are deleted with the user. No typed text is stored, only counters.
+
 ## 1.7.0 - 2026-11-26
 
 - Add private CAD source storage: `POST /moaclab-cad/sources` (logged-in users; STEP / STP / IGES / IGS / DXF / DWG; size limit from `moaclab_cad_source_max_size_mb`, default 100 MB) stores the original file outside `public/` (`/shared/moaclab-cad-sources` in production, overridable with `MOACLAB_CAD_SOURCE_DIR`).

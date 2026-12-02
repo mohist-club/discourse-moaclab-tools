@@ -35,3 +35,18 @@ plugins:
     default: 100
     min: 1
     max: 1024
+  moaclab_typing_stats_enabled:
+    default: false
+    client: true
+  moaclab_typing_min_accuracy:
+    default: 90
+    min: 0
+    max: 100
+  moaclab_typing_max_wpm:
+    default: 250
+    min: 50
+    max: 1000
+  moaclab_typing_runs_per_day:
+    default: 300
+    min: 1
+    max: 10000

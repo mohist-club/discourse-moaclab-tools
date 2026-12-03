@@ -3,7 +3,7 @@
 # name: discourse-moaclab-tools
 # about: Registers first-class /typing and /viewer routes, CAD model storage and Typing stats for Moaclab tool theme components.
 # meta_topic_id: 0
-# version: 1.10.0
+# version: 1.11.0
 # authors: Moaclab, Codex
 # url: https://moaclab.com
 # required_version: 3.3.0
@@ -93,8 +93,6 @@ after_initialize do
   require_relative "lib/discourse_moaclab_tools/drawing_library"
   require_relative "lib/discourse_moaclab_tools/typing_stats"
   require_relative "lib/discourse_moaclab_tools/typing_controller"
-
-  register_user_custom_field_type(DiscourseMoaclabTools::TypingStats::HIDE_FIELD, :boolean)
 
   module ::DiscourseMoaclabTools
     class DrawingsController < ::ApplicationController
@@ -249,12 +247,6 @@ after_initialize do
     DiscourseMoaclabTools.can_download_sources?(object)
   end
 
-  add_to_serializer(
-    :current_user,
-    :moaclab_typing_hidden_from_leaderboard,
-    include_condition: -> { SiteSetting.moaclab_typing_stats_enabled },
-  ) { DiscourseMoaclabTools::TypingStats.hidden?(object) }
-
   Discourse::Application.routes.append do
     get "/typing" => "list#latest", defaults: { format: :html }
     get "/typing/stats" => "list#latest", defaults: { format: :html }
@@ -263,7 +255,6 @@ after_initialize do
     post "/moaclab-typing/runs" => "discourse_moaclab_tools/typing#create", defaults: { format: :json }
     get "/moaclab-typing/leaderboard" => "discourse_moaclab_tools/typing#leaderboard", defaults: { format: :json }
     get "/moaclab-typing/stats" => "discourse_moaclab_tools/typing#stats", defaults: { format: :json }
-    put "/moaclab-typing/preferences" => "discourse_moaclab_tools/typing#preferences", defaults: { format: :json }
     delete "/moaclab-typing/admin/runs/:id" => "discourse_moaclab_tools/typing#destroy_run",
            defaults: { format: :json },
            constraints: { id: /\d+/ }

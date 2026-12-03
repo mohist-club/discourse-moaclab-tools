@@ -21,7 +21,10 @@ module DiscourseMoaclabTools
     LANGUAGES = %w[zh en].freeze
     RANKED_WORDLIST = "random"
     RANKED_LANGUAGE = "zh"
-    HIDE_FIELD = "moaclab_typing_hide_from_leaderboard"
+    # Every visitor who is not logged in plays as one shared "Guest": their
+    # runs are stored under the system user and shown as a single row.
+    GUEST_USER_ID = Discourse::SYSTEM_USER_ID
+    GUEST_NAME = "Guest"
     PAGE_SIZE = 50
     RUNS_PAGE_SIZE = 20
     TOKEN_TTL = 10.minutes
@@ -32,13 +35,26 @@ module DiscourseMoaclabTools
     # A single second can spike above the average limit (key auto-repeat).
     MAX_KEYS_IN_ONE_SECOND = 50
     CACHE_TTL = 5.minutes
-    CACHE_VERSION = 2
+    CACHE_VERSION = 3
 
     class InvalidRun < StandardError
     end
 
     def self.enabled?
       SiteSetting.moaclab_tools_enabled && SiteSetting.moaclab_typing_stats_enabled
+    end
+
+    def self.guests_enabled?
+      SiteSetting.moaclab_typing_guest_runs_enabled
+    end
+
+    # The account a run is stored under: the user, or the shared guest.
+    def self.owner_for(user)
+      user || Discourse.system_user
+    end
+
+    def self.guest?(user_id)
+      user_id == GUEST_USER_ID
     end
 
     # --- start tokens -------------------------------------------------------
@@ -49,7 +65,7 @@ module DiscourseMoaclabTools
 
     def self.issue_token(user)
       token = SecureRandom.hex(16)
-      Discourse.redis.setex(token_key(user.id, token), TOKEN_TTL.to_i, Time.zone.now.to_f.to_s)
+      Discourse.redis.setex(token_key(owner_for(user).id, token), TOKEN_TTL.to_i, Time.zone.now.to_f.to_s)
       token
     end
 
@@ -57,7 +73,7 @@ module DiscourseMoaclabTools
     def self.consume_token(user, token)
       raise InvalidRun, "token" if !token.to_s.match?(/\A[a-f0-9]{32}\z/)
 
-      key = token_key(user.id, token)
+      key = token_key(owner_for(user).id, token)
       issued = Discourse.redis.get(key)
       Discourse.redis.del(key)
       raise InvalidRun, "token" if issued.blank?
@@ -71,6 +87,7 @@ module DiscourseMoaclabTools
     # --- submitting ---------------------------------------------------------
 
     def self.record!(user, params)
+      user = owner_for(user)
       duration = params[:duration].to_i
       raise InvalidRun, "duration" if !DURATIONS.include?(duration)
 
@@ -204,32 +221,25 @@ module DiscourseMoaclabTools
 
     # --- leaderboard --------------------------------------------------------
 
-    def self.hidden_user_ids
-      UserCustomField.where(name: HIDE_FIELD, value: "t").select(:user_id)
-    end
-
     def self.visible_bests(duration)
       now = Time.zone.now
       TypingBest
         .joins(:user)
         .where(duration: duration)
-        .where("users.id > 0")
+        .where("users.id > 0 OR users.id = ?", GUEST_USER_ID)
         .where(users: { staged: false, active: true })
         .where("users.suspended_till IS NULL OR users.suspended_till < ?", now)
         .where("users.silenced_till IS NULL OR users.silenced_till < ?", now)
-        .where.not(user_id: hidden_user_ids)
     end
 
     def self.ordered(scope)
       scope.order(wpm: :desc, achieved_at: :asc, user_id: :asc)
     end
 
-    def self.hidden?(user)
-      user.custom_fields[HIDE_FIELD] == true || user.custom_fields[HIDE_FIELD] == "t"
-    end
-
-    # The user's live position; nil when they have no visible best.
+    # The user's (or, for nil, the guest's) live position; nil when there is
+    # no visible best.
     def self.rank_for(user, duration)
+      user = owner_for(user)
       scope = visible_bests(duration)
       best = scope.find_by(user_id: user.id)
       return nil if best.nil?
@@ -268,11 +278,13 @@ module DiscourseMoaclabTools
                 .limit(PAGE_SIZE)
                 .each_with_index
                 .map do |best, index|
+                  guest = guest?(best.user_id)
                   {
                     rank: (page - 1) * PAGE_SIZE + index + 1,
-                    username: best.user.username,
-                    avatar_template: best.user.avatar_template,
-                    title: best.user.title.presence,
+                    guest: guest,
+                    username: guest ? GUEST_NAME : best.user.username,
+                    avatar_template: guest ? nil : best.user.avatar_template,
+                    title: guest ? nil : best.user.title.presence,
                     wpm: best.wpm.to_f,
                     accuracy: best.accuracy.to_f,
                     raw: best.run && raw_wpm(best.run.keystrokes, best.run.duration),
@@ -366,7 +378,6 @@ module DiscourseMoaclabTools
             runs.order(created_at: :desc).offset((page - 1) * RUNS_PAGE_SIZE).limit(RUNS_PAGE_SIZE).map { |run| serialize_run(run) },
           more: runs.count > page * RUNS_PAGE_SIZE,
         },
-        hidden_from_leaderboard: hidden?(user),
       }
     end
   end

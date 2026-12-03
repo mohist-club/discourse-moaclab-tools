@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0 - 2026-12-03
+
+- Guests are on the Typing leaderboard. Visitors who are not logged in can call `POST /moaclab-typing/runs/start` and `POST /moaclab-typing/runs`; all of them share one identity, stored under the system user and shown as a single leaderboard row named `Guest` (`guest: true`, no avatar or title). Guest runs follow the same token, duration and scoring checks and are rate limited per IP address. New site setting `moaclab_typing_guest_runs_enabled` (default on) turns this off. `me` on the leaderboard is the Guest's position for visitors.
+- Leaving the leaderboard is no longer supported: `PUT /moaclab-typing/preferences`, the `moaclab_typing_hidden_from_leaderboard` current-user field and `hidden_from_leaderboard` in stats are removed, and users who had opted out are listed again. Their stored custom field rows are left in place and ignored.
+- The leaderboard cache key changes so the new rows show at once. No migration; rolling back to 1.10.0 hides the Guest row and restores opt-outs.
+
 ## 1.10.0 - 2026-12-03
 
 - Refresh-safe `/download` route (Discourse application shell) for the desktop client's download page, which the Instagram theme draws (its route `ig-download`, 1.52.0). No migration, no new settings; rolling back to 1.9.0 only makes a hard load of `/download` a 404 again.

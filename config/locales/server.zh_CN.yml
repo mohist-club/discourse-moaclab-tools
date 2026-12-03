@@ -10,6 +10,7 @@ zh_CN:
     moaclab_cad_source_download_groups: "可以下载私存 CAD 源文件（STEP、IGES、DXF、DWG）的群组；其他人只能看公开的预览网格。默认只有管理员。"
     moaclab_cad_source_max_size_mb: "单个私存 CAD 源文件的大小上限（MB）。nginx 的上传上限 client_max_body_size 不能小于这个值。"
     moaclab_typing_stats_enabled: "启用 Typing 打字统计与排行：保存登录用户每一轮的成绩，提供个人统计和排行榜接口。关闭后接口返回 404，已保存的成绩保留。"
+    moaclab_typing_guest_runs_enabled: "允许未登录的访客提交成绩。所有访客共用排行榜上一个名为 Guest 的身份，按 IP 限制每天的轮数。个人统计仍需登录。"
     moaclab_typing_min_accuracy: "计入排行的最低准确率（%）。低于这个值的成绩只进入个人统计。"
     moaclab_typing_max_wpm: "计入排行的 WPM 上限。超过的成绩会保存并标记，留给管理员复核，不进入排行。"
     moaclab_typing_runs_per_day: "每个用户每天最多提交的轮数；管理员和版主不受限。"

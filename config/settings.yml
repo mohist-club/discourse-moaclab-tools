@@ -38,6 +38,9 @@ plugins:
   moaclab_typing_stats_enabled:
     default: false
     client: true
+  moaclab_typing_guest_runs_enabled:
+    default: true
+    client: true
   moaclab_typing_min_accuracy:
     default: 90
     min: 0

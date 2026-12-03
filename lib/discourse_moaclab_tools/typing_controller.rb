@@ -5,7 +5,8 @@ module DiscourseMoaclabTools
     requires_plugin "discourse-moaclab-tools"
 
     before_action :ensure_stats_enabled
-    before_action :ensure_logged_in, except: [:leaderboard]
+    before_action :ensure_logged_in, only: %i[stats destroy_run]
+    before_action :ensure_guest_runs_allowed, only: %i[start create]
     before_action :ensure_admin_user, only: [:destroy_run]
 
     rescue_from TypingStats::InvalidRun do |error|
@@ -28,20 +29,16 @@ module DiscourseMoaclabTools
 
       response.headers["Cache-Control"] = "private, no-store"
       result = TypingStats.leaderboard(duration, params[:page])
-      result[:me] = current_user && TypingStats.rank_for(current_user, duration)
+      result[:me] =
+        if current_user || TypingStats.guests_enabled?
+          TypingStats.rank_for(current_user, duration)&.merge(guest: current_user.nil?)
+        end
       render json: result
     end
 
     def stats
       response.headers["Cache-Control"] = "private, no-store"
       render json: TypingStats.stats(current_user, params)
-    end
-
-    def preferences
-      hide = ActiveModel::Type::Boolean.new.cast(params.require(:hide_from_leaderboard))
-      current_user.custom_fields[TypingStats::HIDE_FIELD] = hide
-      current_user.save_custom_fields(true)
-      render json: { ok: true, hidden_from_leaderboard: hide }
     end
 
     def destroy_run
@@ -61,14 +58,23 @@ module DiscourseMoaclabTools
       raise Discourse::NotFound if !TypingStats.enabled?
     end
 
+    def ensure_guest_runs_allowed
+      raise Discourse::NotLoggedIn if current_user.nil? && !TypingStats.guests_enabled?
+    end
+
     def ensure_admin_user
       raise Discourse::InvalidAccess if !current_user&.admin?
     end
 
+    # Guests share one identity, so they are limited per IP address instead.
     def rate_limit!(key, limit)
-      return if current_user.staff?
+      return if current_user&.staff?
 
-      RateLimiter.new(current_user, key, limit, 1.day).performed!
+      if current_user
+        RateLimiter.new(current_user, key, limit, 1.day).performed!
+      else
+        RateLimiter.new(nil, "#{key}-guest-#{request.remote_ip}", limit, 1.day).performed!
+      end
     end
   end
 end

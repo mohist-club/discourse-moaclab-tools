@@ -14,8 +14,9 @@ describe "Moaclab Typing stats" do
     Discourse.cache.clear
   end
 
+  # nil plays as a guest.
   def start_token(someone)
-    sign_in(someone)
+    someone ? sign_in(someone) : reset!
     post "/moaclab-typing/runs/start.json"
     expect(response.status).to eq(200)
     response.parsed_body["token"]
@@ -60,7 +61,8 @@ describe "Moaclab Typing stats" do
   end
 
   describe "submitting runs" do
-    it "requires login" do
+    it "requires login when guest runs are off" do
+      SiteSetting.moaclab_typing_guest_runs_enabled = false
       post "/moaclab-typing/runs/start.json"
       expect(response.status).to eq(403)
       post "/moaclab-typing/runs.json", params: { duration: 30 }
@@ -246,14 +248,16 @@ describe "Moaclab Typing stats" do
       expect(me["gap_to_next"]).to eq(0.0)
     end
 
-    it "leaves out users who opted out" do
+    it "no longer lets users leave the leaderboard" do
+      other.custom_fields["moaclab_typing_hide_from_leaderboard"] = true
+      other.save_custom_fields(true)
       sign_in(other)
       put "/moaclab-typing/preferences.json", params: { hide_from_leaderboard: true }
-      expect(response.status).to eq(200)
+      expect(response.status).to eq(404)
       Discourse.cache.clear
       get "/moaclab-typing/leaderboard.json", params: { duration: 30 }
-      expect(response.parsed_body["rows"].map { |row| row["username"] }).not_to include(other.username)
-      expect(response.parsed_body["me"]).to be_nil
+      expect(response.parsed_body["rows"].map { |row| row["username"] }).to include(other.username)
+      expect(response.parsed_body["me"]["rank"]).to eq(1)
     end
 
     it "leaves out suspended and silenced users" do
@@ -273,6 +277,58 @@ describe "Moaclab Typing stats" do
       json = submit(third, correct: 400) # 160, now first
       expect(json["rank"]).to eq(1)
       expect(json["rank_delta"]).to eq(2)
+    end
+  end
+
+  describe "guests" do
+    it "ranks every guest together as one Guest row" do
+      submit(user, correct: 300) # 120
+      first = submit(nil, correct: 250) # 100
+      expect(response.status).to eq(200)
+      expect(first["ranked"]).to eq(true)
+      expect(first["rank"]).to eq(2)
+
+      second = submit(nil, correct: 350) # 140, another guest beats the shared best
+      expect(second["best_updated"]).to eq(true)
+      expect(second["previous_best"]).to eq(100.0)
+      expect(second["rank"]).to eq(1)
+
+      Discourse.cache.clear
+      reset!
+      get "/moaclab-typing/leaderboard.json", params: { duration: 30 }
+      rows = response.parsed_body["rows"]
+      expect(rows.length).to eq(2)
+      expect(rows.first).to include("username" => "Guest", "guest" => true, "avatar_template" => nil, "wpm" => 140.0)
+      expect(rows.second).to include("username" => user.username, "guest" => false)
+      expect(response.parsed_body["me"]).to include("rank" => 1, "guest" => true)
+      expect(DiscourseMoaclabTools::TypingBest.where(user_id: Discourse::SYSTEM_USER_ID, duration: 30).count).to eq(1)
+    end
+
+    it "keeps guest tokens apart from logged-in tokens" do
+      token = start_token(user)
+      reset!
+      json = submit(nil, token: token)
+      expect(response.status).to eq(422)
+      expect(json["error"]).to eq("token")
+    end
+
+    it "does not give guests personal stats" do
+      submit(nil, correct: 300)
+      get "/moaclab-typing/stats.json"
+      expect(response.status).to eq(403)
+    end
+
+    it "rate limits guests per IP address" do
+      RateLimiter.enable
+      SiteSetting.moaclab_typing_runs_per_day = 1
+      reset!
+      post "/moaclab-typing/runs/start.json"
+      post "/moaclab-typing/runs/start.json"
+      expect(response.status).to eq(200)
+      post "/moaclab-typing/runs/start.json"
+      expect(response.status).to eq(429)
+    ensure
+      RateLimiter.disable
     end
   end
 
@@ -300,7 +356,7 @@ describe "Moaclab Typing stats" do
       expect(json["recent"]["runs"].length).to eq(2)
       expect(json["recent"]["runs"].first).to include("raw", "consistency")
       expect(json["ranks"]["30"]["rank"]).to eq(2)
-      expect(json["hidden_from_leaderboard"]).to eq(false)
+      expect(json).not_to have_key("hidden_from_leaderboard")
     end
   end
 

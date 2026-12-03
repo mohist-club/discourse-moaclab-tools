@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 - 2026-12-03
+
+- Refresh-safe `/download` route (Discourse application shell) for the desktop client's download page, which the Instagram theme draws (its route `ig-download`, 1.52.0). No migration, no new settings; rolling back to 1.9.0 only makes a hard load of `/download` a 404 again.
+
 ## 1.9.0 - 2026-12-02
 
 - Typing runs report raw speed and consistency next to WPM and accuracy. Raw speed (all keystrokes / 5 / minutes) is computed from the stored keystrokes, so older runs have it too.

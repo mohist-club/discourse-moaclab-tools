@@ -6,6 +6,7 @@ It registers first-class Discourse pages:
 
 - `/typing` -> Ember route `moaclab-typing`
 - `/viewer` -> Ember route `moaclab-viewer`
+- `/download` -> application shell only; the page is the Instagram theme's route `ig-download` (1.10.0)
 
 ## Typing Stats / 打字统计与排行 (1.8.0, 1.9.0)
 

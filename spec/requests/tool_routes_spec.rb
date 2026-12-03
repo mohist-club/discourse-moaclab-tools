@@ -25,6 +25,12 @@ describe "Moaclab tool routes" do
     expect(response.media_type).to eq("text/html")
   end
 
+  it "serves the Discourse application shell for the desktop client's download page" do
+    get "/download"
+    expect(response.status).to eq(200)
+    expect(response.media_type).to eq("text/html")
+  end
+
   it "publishes the versioned CAD Viewer runtime" do
     get "/plugins/discourse-moaclab-tools/viewer/v055/viewer-bundle-v055.js"
     expect(response.status).to eq(200)

@@ -3,7 +3,7 @@
 # name: discourse-moaclab-tools
 # about: Registers first-class /typing and /viewer routes, CAD model storage and Typing stats for Moaclab tool theme components.
 # meta_topic_id: 0
-# version: 1.9.0
+# version: 1.10.0
 # authors: Moaclab, Codex
 # url: https://moaclab.com
 # required_version: 3.3.0
@@ -268,6 +268,8 @@ after_initialize do
            defaults: { format: :json },
            constraints: { id: /\d+/ }
     get "/viewer" => "list#latest", defaults: { format: :html }
+    # the desktop client's download page; drawn by the Instagram theme (route ig-download)
+    get "/download" => "list#latest", defaults: { format: :html }
     get "/moaclab-cad/drawings" => "discourse_moaclab_tools/drawings#index", defaults: { format: :json }
     post "/moaclab-cad/models" => "discourse_moaclab_tools/models#create", defaults: { format: :json }
     get "/moaclab-cad/models/:id" => "discourse_moaclab_tools/models#show", constraints: { id: /[a-f0-9]{16}/ }

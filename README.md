@@ -6,7 +6,9 @@ It registers first-class Discourse pages:
 
 - `/typing` -> Ember route `moaclab-typing`
 - `/viewer` -> Ember route `moaclab-viewer`
-- `/download` -> application shell only; the page is the Instagram theme's route `ig-download` (1.10.0)
+- `/download` -> Ember route `moaclab-download` (1.12.0): shows the Landing Pages page named by `moaclab_download_landing_page` (default `desktop-client`) and fills in the latest desktop client release from GitHub
+
+Standalone pages such as `/download` keep their content in the Landing Pages plugin (source in the maintenance repository's `landing-pages/`); this plugin only owns the route and the page behaviour. Themes link to them and do not draw them.
 
 ## Typing Stats / 打字统计与排行 (1.8.0, 1.9.0, 1.11.0)
 

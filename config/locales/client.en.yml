@@ -19,6 +19,10 @@ en:
       typing_title: "Typing Lab"
       typing_description: "Practice Chinese pinyin and English typing with live speed, accuracy, sound and mechanical-keyboard feedback."
       typing_keywords: "typing test, typing practice, WPM, Chinese pinyin typing, mechanical keyboard, Moaclab"
+      download:
+        title: "Desktop app"
+        error: "The download page could not be loaded."
+        releases: "Get the latest release on GitHub"
       viewer_title: "3D Engineering Viewer"
       viewer_description: "Open and inspect STEP, IGES, DXF, DWG, GLB, STL and OBJ engineering models directly in the Moaclab community."
       viewer_keywords: "3D viewer, STEP viewer, IGES viewer, DXF viewer, DWG viewer, CAD viewer, mechanical keyboard design, Moaclab"

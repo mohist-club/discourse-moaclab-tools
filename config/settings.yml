@@ -26,6 +26,10 @@ plugins:
     default: ""
     client: true
     type: string
+  moaclab_download_landing_page:
+    default: "desktop-client"
+    client: true
+    type: string
   moaclab_cad_source_download_groups:
     default: "1"
     type: group_list

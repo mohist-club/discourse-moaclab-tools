@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0 - 2026-12-07
+
+- `/download` is now this plugin's own Ember route `moaclab-download`. Its content is a Landing Pages page (discourse-landing-pages) edited in the LP admin, read from `/landing/native-page/:path`; the path is the new client site setting `moaclab_download_landing_page` (default `desktop-client`). The page marks what to fill with data attributes and the plugin fills in the latest GitHub release: version, installer links and sizes, the visitor's system first, notices for the desktop client and phones (`lib/moaclab-release-links.js`). If the page is missing or empty, `/download` shows a link to the GitHub release page.
+- The Instagram theme's own `/download` page (route `ig-download`) is retired in the theme; themes only link to `/download`.
+- No migration. Rolling back to 1.11.0 leaves `/download` an empty application shell until a theme draws it again.
+
 ## 1.11.0 - 2026-12-03
 
 - Guests are on the Typing leaderboard. Visitors who are not logged in can call `POST /moaclab-typing/runs/start` and `POST /moaclab-typing/runs`; all of them share one identity, stored under the system user and shown as a single leaderboard row named `Guest` (`guest: true`, no avatar or title). Guest runs follow the same token, duration and scoring checks and are rate limited per IP address. New site setting `moaclab_typing_guest_runs_enabled` (default on) turns this off. `me` on the leaderboard is the Guest's position for visitors.

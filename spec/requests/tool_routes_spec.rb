@@ -25,7 +25,7 @@ describe "Moaclab tool routes" do
     expect(response.media_type).to eq("text/html")
   end
 
-  it "serves the Discourse application shell for the desktop client's download page" do
+  it "serves the Discourse application shell for the desktop client's download page (route moaclab-download)" do
     get "/download"
     expect(response.status).to eq(200)
     expect(response.media_type).to eq("text/html")

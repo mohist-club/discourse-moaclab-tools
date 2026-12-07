@@ -2,7 +2,7 @@
 
 ## 1.12.0 - 2026-12-07
 
-- `/download` is now this plugin's own Ember route `moaclab-download`. Its content is a Landing Pages page (discourse-landing-pages) edited in the LP admin, read from `/landing/native-page/:path`; the path is the new client site setting `moaclab_download_landing_page` (default `desktop-client`). The page marks what to fill with data attributes and the plugin fills in the latest GitHub release: version, installer links and sizes, the visitor's system first, notices for the desktop client and phones (`lib/moaclab-release-links.js`). If the page is missing or empty, `/download` shows a link to the GitHub release page.
+- `/download` is now this plugin's own Ember route `moaclab-download`. Its content is a Landing Pages page (discourse-landing-pages) edited in the LP admin, read from the LP plugin's `/<path>.json` (`{ page: <body> }`); the path is the new client site setting `moaclab_download_landing_page` (default `desktop-client`). The page marks what to fill with data attributes and the plugin fills in the latest GitHub release: version, installer links and sizes, the visitor's system first, notices for the desktop client and phones (`lib/moaclab-release-links.js`). If the page is missing or empty, `/download` shows a link to the GitHub release page.
 - The Instagram theme's own `/download` page (route `ig-download`) is retired in the theme; themes only link to `/download`.
 - No migration. Rolling back to 1.11.0 leaves `/download` an empty application shell until a theme draws it again.
 

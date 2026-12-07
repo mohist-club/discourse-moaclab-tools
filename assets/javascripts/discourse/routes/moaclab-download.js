@@ -20,10 +20,10 @@ export default class MoaclabDownloadRoute extends DiscourseRoute {
       return { body: null };
     }
     try {
-      const page = await ajax(
-        `/landing/native-page/${encodeURIComponent(path)}`
-      );
-      return { title: page?.title, body: page?.body || null, logo };
+      // the LP plugin answers /<path>.json with { page: <body> }
+      const result = await ajax(`/${encodeURIComponent(path)}.json`);
+      const body = typeof result?.page === "string" ? result.page : null;
+      return { body, logo };
     } catch {
       return { body: null, failed: true };
     }

@@ -1,6 +1,13 @@
 zh_CN:
   js:
     discourse_moaclab_tools:
+      category_links:
+        title: "社区链接"
+        website: "官网"
+        discord: "Discord"
+        qq: "QQ 群"
+        invalid_url: "请填写以 http:// 或 https:// 开头的完整网址。"
+        qq_description: "填群号或加群链接（https://qm.qq.com/...）。显示在类别页右栏，留空则不显示。"
       library:
         title: "图纸"
         local: "本地预览"

@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # name: discourse-moaclab-tools
-# about: Registers first-class /typing, /viewer and /download routes, CAD model storage and Typing stats for Moaclab tool theme components.
+# about: Registers first-class /typing, /viewer and /download routes, CAD model storage, Typing stats and category community links for Moaclab tool theme components.
 # meta_topic_id: 0
-# version: 1.12.0
+# version: 1.13.0
 # authors: Moaclab, Codex
 # url: https://moaclab.com
 # required_version: 3.3.0
@@ -29,6 +29,8 @@ module ::DiscourseMoaclabTools
   MAX_MODEL_BYTES = 25.megabytes
   SOURCE_EXTENSIONS = %w[step stp igs iges dxf dwg].freeze
   SOURCE_ID_PATTERN = /\A[a-f0-9]{32}\z/
+  # 类别（工作室）的社区链接，在类别设置里编辑，主题右栏读 category.custom_fields 显示
+  CATEGORY_LINK_FIELDS = %w[moaclab_website moaclab_discord moaclab_qq].freeze
 
   def self.route_key(url)
     path = url.to_s.split("?", 2).first
@@ -90,6 +92,12 @@ register_html_builder("server:before-head-close") do |controller|
 end
 
 after_initialize do
+  DiscourseMoaclabTools::CATEGORY_LINK_FIELDS.each do |field|
+    register_category_custom_field_type(field, :string, max_length: 500)
+    # 随 site.categories 下发，客户端不用再请求类别详情
+    register_preloaded_category_custom_fields(field)
+  end
+
   require_relative "lib/discourse_moaclab_tools/drawing_library"
   require_relative "lib/discourse_moaclab_tools/typing_stats"
   require_relative "lib/discourse_moaclab_tools/typing_controller"

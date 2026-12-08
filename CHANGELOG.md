@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0 - 2026-12-08
+
+- Categories get three community links, stored as category custom fields and edited in a new "Community links" section of the category settings page: `moaclab_website` (website), `moaclab_discord` (Discord invite) and `moaclab_qq` (QQ group number or join link). Website and Discord must be http(s) addresses; each value is at most 500 characters.
+- The fields are preloaded with the site's categories (`category.custom_fields` on the client), so themes can show them without another request. The Redditish theme shows them in the category sidebar.
+- No migration. Rolling back to 1.12.0 hides the settings section; saved values stay in `category_custom_fields` and come back on upgrade.
+
 ## 1.12.0 - 2026-12-07
 
 - `/download` is now this plugin's own Ember route `moaclab-download`. Its content is a Landing Pages page (discourse-landing-pages) edited in the LP admin, read from the LP plugin's `/<path>.json` (`{ page: <body> }`); the path is the new client site setting `moaclab_download_landing_page` (default `desktop-client`). The page marks what to fill with data attributes and the plugin fills in the latest GitHub release: version, installer links and sizes, the visitor's system first, notices for the desktop client and phones (`lib/moaclab-release-links.js`). If the page is missing or empty, `/download` shows a link to the GitHub release page.

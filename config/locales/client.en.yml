@@ -1,6 +1,13 @@
 en:
   js:
     discourse_moaclab_tools:
+      category_links:
+        title: "Community links"
+        website: "Website"
+        discord: "Discord"
+        qq: "QQ group"
+        invalid_url: "Enter a full address starting with http:// or https://."
+        qq_description: "A group number or a join link (https://qm.qq.com/...). Shown in the category page sidebar; leave empty to hide."
       library:
         title: "Drawings"
         local: "Local preview"

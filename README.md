@@ -10,6 +10,10 @@ It registers first-class Discourse pages:
 
 Standalone pages such as `/download` keep their content in the Landing Pages plugin (source in the maintenance repository's `landing-pages/`); this plugin only owns the route and the page behaviour. Themes link to them and do not draw them.
 
+## Discord 域名验证 / Discord domain verification (1.14.0)
+
+`/.well-known/discord` 以纯文本返回站点设置 `moaclab_discord_domain_verification` 的值（Discord「关联您的域名」给出的 `dh=...`），游客可访问。Discord 换了值时在后台改这个设置即可，不用 rebuild；留空则返回 404。
+
 ## 类别社区链接 / Category community links (1.13.0)
 
 类别设置页多一个「社区链接」分区，可填官网、Discord、QQ 群（群号或加群链接），存为类别自定义字段 `moaclab_website`、`moaclab_discord`、`moaclab_qq`，随 `site.categories` 下发到浏览器（`category.custom_fields`）。官网和 Discord 必须是 http(s) 网址。显示由主题负责：Redditish 主题在类别页右栏显示。

@@ -3,7 +3,7 @@
 # name: discourse-moaclab-tools
 # about: Registers first-class /typing, /viewer and /download routes, CAD model storage, Typing stats and category community links for Moaclab tool theme components.
 # meta_topic_id: 0
-# version: 1.13.0
+# version: 1.14.0
 # authors: Moaclab, Codex
 # url: https://moaclab.com
 # required_version: 3.3.0
@@ -251,6 +251,20 @@ after_initialize do
     end
   end
 
+  # Discord「关联您的域名」验证：GET /.well-known/discord 返回 moaclab_discord_domain_verification 的纯文本
+  class ::DiscourseMoaclabTools::DomainVerificationController < ::ApplicationController
+    requires_plugin "discourse-moaclab-tools"
+    skip_before_action :check_xhr, :preload_json, :redirect_to_login_if_required, raise: false
+
+    def discord
+      value = SiteSetting.moaclab_discord_domain_verification.to_s.strip
+      raise Discourse::NotFound if value.blank?
+
+      response.headers["X-Content-Type-Options"] = "nosniff"
+      render plain: value, content_type: "text/plain"
+    end
+  end
+
   add_to_serializer(:current_user, :can_download_moaclab_cad_sources) do
     DiscourseMoaclabTools.can_download_sources?(object)
   end
@@ -275,5 +289,6 @@ after_initialize do
     get "/moaclab-cad/models/:id" => "discourse_moaclab_tools/models#show", constraints: { id: /[a-f0-9]{16}/ }
     post "/moaclab-cad/sources" => "discourse_moaclab_tools/sources#create", defaults: { format: :json }
     get "/moaclab-cad/sources/:id" => "discourse_moaclab_tools/sources#show", constraints: { id: /[a-f0-9]{32}/ }
+    get "/.well-known/discord" => "discourse_moaclab_tools/domain_verification#discord", format: false
   end
 end

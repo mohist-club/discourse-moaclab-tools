@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.0 - 2026-12-17
+
+- `GET /.well-known/discord` returns the new site setting `moaclab_discord_domain_verification` as plain text, for the Discord "Link your domain" check. The default is the value Discord gave moaclab.com; an empty value makes the address a 404. It is served without login and only while the plugin is enabled.
+- No migration. Rolling back to 1.13.0 makes the address a 404 again; Discord keeps a domain it has already verified.
+
 ## 1.13.0 - 2026-12-08
 
 - Categories get three community links, stored as category custom fields and edited in a new "Community links" section of the category settings page: `moaclab_website` (website), `moaclab_discord` (Discord invite) and `moaclab_qq` (QQ group number or join link). Website and Discord must be http(s) addresses; each value is at most 500 characters.

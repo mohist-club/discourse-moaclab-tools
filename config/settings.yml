@@ -57,3 +57,6 @@ plugins:
     default: 300
     min: 1
     max: 10000
+  moaclab_discord_domain_verification:
+    default: "dh=2fbe95d71d000767b31425b1b481e6e0f89b360e"
+    type: string
